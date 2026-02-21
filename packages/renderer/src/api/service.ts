@@ -47,6 +47,17 @@ export type ApiResult<T> =
   | { ok: true; data: T; status: number }
   | { ok: false; error: string; status?: number }
 
+const DEV_USER_ID_HEADER = 'X-Dev-User-Id'
+const DEV_USER_ID = import.meta.env.VITE_DEV_USER_ID?.trim()
+
+if (import.meta.env.DEV && DEV_USER_ID) {
+  client.interceptors.request.use((request) => {
+    const headers = new Headers(request.headers)
+    headers.set(DEV_USER_ID_HEADER, DEV_USER_ID)
+    return new Request(request, { headers })
+  })
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 

@@ -36,6 +36,9 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'settings', label: '设置', description: '账户与系统', Icon: SettingsIcon },
 ]
 
+const DEV_USER_ID = import.meta.env.VITE_DEV_USER_ID?.trim()
+const SHOULD_LOAD_PROFILE_ON_BOOT = !import.meta.env.DEV || Boolean(DEV_USER_ID)
+
 const App = () => {
   const [activePage, setActivePage] = useState<PageKey>('dashboard')
   const [user, setUser] = useState<UserProfile | null>(null)
@@ -43,6 +46,11 @@ const App = () => {
     'loading',
   )
   const loadProfile = useCallback(async () => {
+    if (!SHOULD_LOAD_PROFILE_ON_BOOT) {
+      setStatus('guest')
+      return
+    }
+
     setStatus('loading')
 
     const response = await api.profile()

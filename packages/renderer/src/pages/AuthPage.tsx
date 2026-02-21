@@ -108,7 +108,6 @@ const AuthPage = ({ onAuthSuccess }: AuthPageProps) => {
               <Tabs.List>
                 <Tabs.Tab id="login">登录</Tabs.Tab>
                 <Tabs.Tab id="register">注册</Tabs.Tab>
-                <Tabs.Indicator />
               </Tabs.List>
             </Tabs.ListContainer>
             <Tabs.Panel id="login">
