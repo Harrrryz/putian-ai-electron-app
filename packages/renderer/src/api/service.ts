@@ -110,6 +110,79 @@ type AgentTodoRequestWithTimezone = AgentTodoRequest & {
   timezone?: string
 }
 
+export type CalendarProvider = 'google' | 'caldav' | 'ics'
+export type CalendarSyncMode = 'pull' | 'push' | 'both'
+export type CalendarConnectionSyncMode = 'two_way' | 'pull_only' | 'push_only'
+
+export type CalendarConnection = {
+  id: string
+  provider: CalendarProvider
+  display_name: string
+  calendar_id: string
+  status: string
+  sync_mode: CalendarConnectionSyncMode
+  is_default: boolean
+  is_active: boolean
+  last_synced_at: string | null
+  last_pull_at: string | null
+  last_push_at: string | null
+  last_error: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type CalendarConnectionCreatePayload = {
+  provider: CalendarProvider
+  display_name: string
+  calendar_id?: string
+  sync_mode?: CalendarConnectionSyncMode
+  is_default?: boolean
+  credentials?: Record<string, unknown>
+}
+
+export type CalendarSyncPayload = {
+  mode?: CalendarSyncMode
+  start_time?: string
+  end_time?: string
+}
+
+export type CalendarSyncResult = {
+  status: string
+  mode: CalendarSyncMode
+  pulled_inserted: number
+  pulled_updated: number
+  pulled_deleted: number
+  pushed_inserted: number
+  pushed_updated: number
+  pushed_deleted: number
+  message?: string | null
+}
+
+export type CalendarEvent = {
+  id: string
+  connection_id: string
+  linked_todo_id: string | null
+  provider: CalendarProvider
+  remote_event_id: string
+  title: string
+  description: string | null
+  start_time: string
+  end_time: string
+  all_day: boolean
+  status: string
+  source_timezone: string | null
+  remote_updated_at: string | null
+}
+
+export type CalendarEventsResponse = {
+  items: CalendarEvent[]
+  total: number
+}
+
+export type GoogleAuthorizeResponse = {
+  authorize_url: string
+}
+
 export const api = {
   login: (payload: AccountLogin) =>
     toResult<OAuth2Login>(
@@ -218,6 +291,48 @@ export const api = {
   getUsageStats: () =>
     toResult<GetUsageStatsResponse>(
       getUsageStats({ responseStyle: 'fields' }),
+    ),
+  listCalendarConnections: () =>
+    toResult<CalendarConnection[]>(
+      client.get({
+        url: '/api/calendar/connections',
+        responseStyle: 'fields',
+      }),
+    ),
+  createCalendarConnection: (payload: CalendarConnectionCreatePayload) =>
+    toResult<CalendarConnection>(
+      client.post({
+        url: '/api/calendar/connections',
+        body: payload,
+        responseStyle: 'fields',
+      }),
+    ),
+  syncCalendarConnection: (
+    connectionId: string,
+    payload: CalendarSyncPayload = { mode: 'both' },
+  ) =>
+    toResult<CalendarSyncResult>(
+      client.post({
+        url: `/api/calendar/connections/${connectionId}/sync`,
+        body: payload,
+        responseStyle: 'fields',
+      }),
+    ),
+  listCalendarEvents: (query?: { start_time?: string; end_time?: string }) =>
+    toResult<CalendarEventsResponse>(
+      client.get({
+        url: '/api/calendar/events',
+        query: query as Record<string, unknown> | undefined,
+        responseStyle: 'fields',
+      }),
+    ),
+  getGoogleAuthorizeUrl: (connectionId: string) =>
+    toResult<GoogleAuthorizeResponse>(
+      client.get({
+        url: '/api/calendar/providers/google/authorize',
+        query: { connection_id: connectionId },
+        responseStyle: 'fields',
+      }),
     ),
 }
 
