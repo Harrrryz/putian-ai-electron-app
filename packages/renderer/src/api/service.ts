@@ -41,6 +41,7 @@ import type {
   UpdateTodoResponse,
   User,
 } from './generated/types.gen'
+import { formDataBodySerializer } from './generated/client'
 import { client } from './generated/client.gen'
 
 export type ApiResult<T> =
@@ -80,6 +81,11 @@ const formatError = (error: unknown): string => {
       if (typeof first === 'string') {
         return first
       }
+    }
+
+    const message = error.message
+    if (typeof message === 'string') {
+      return message
     }
   }
 
@@ -181,6 +187,59 @@ export type CalendarEventsResponse = {
 
 export type GoogleAuthorizeResponse = {
   authorize_url: string
+}
+
+export type RagDocumentStatus =
+  | 'queued'
+  | 'indexing'
+  | 'ready'
+  | 'failed'
+  | 'deleted'
+
+export type RagDocumentModel = {
+  id: string
+  display_name: string
+  original_filename: string
+  mime_type: string
+  size_bytes: number
+  status: RagDocumentStatus
+  error_message: string | null
+  indexed_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type RagUploadQueuedResponse = {
+  status: 'queued'
+  document_id: string
+  queued_at: string
+}
+
+export type RagDeleteQueuedResponse = {
+  status: 'queued_for_rebuild'
+  document_id: string
+  queued_at: string
+}
+
+export type RagQueryRequest = {
+  question: string
+  document_id?: string
+  top_k?: number
+}
+
+export type RagQuerySource = {
+  document_id: string | null
+  file_name: string | null
+  chunk_id: string | null
+  score: number | null
+  excerpt: string
+}
+
+export type RagQueryResponse = {
+  status: 'success'
+  answer: string
+  sources: RagQuerySource[]
+  used_document_ids: string[]
 }
 
 export const api = {
@@ -291,6 +350,44 @@ export const api = {
   getUsageStats: () =>
     toResult<GetUsageStatsResponse>(
       getUsageStats({ responseStyle: 'fields' }),
+    ),
+  uploadRagDocument: (file: File, displayName?: string) =>
+    toResult<RagUploadQueuedResponse>(
+      client.post({
+        url: '/api/rag/documents/upload',
+        body: {
+          file,
+          display_name: displayName,
+        },
+        bodySerializer: formDataBodySerializer.bodySerializer,
+        headers: {
+          'Content-Type': null,
+        },
+        responseStyle: 'fields',
+      }),
+    ),
+  listRagDocuments: (status?: RagDocumentStatus) =>
+    toResult<RagDocumentModel[]>(
+      client.get({
+        url: '/api/rag/documents',
+        query: status ? { status } : undefined,
+        responseStyle: 'fields',
+      }),
+    ),
+  deleteRagDocument: (documentId: string) =>
+    toResult<RagDeleteQueuedResponse>(
+      client.delete({
+        url: `/api/rag/documents/${documentId}`,
+        responseStyle: 'fields',
+      }),
+    ),
+  queryRag: (payload: RagQueryRequest) =>
+    toResult<RagQueryResponse>(
+      client.post({
+        url: '/api/rag/query',
+        body: payload,
+        responseStyle: 'fields',
+      }),
     ),
   listCalendarConnections: () =>
     toResult<CalendarConnection[]>(
